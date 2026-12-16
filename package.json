@@ -1,0 +1,20 @@
+{
+  "name": "verbo-bff",
+  "version": "1.0.0",
+  "main": "src/app.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/app.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "axios": "^1.22.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6"
+  }
+}
