@@ -27,7 +27,10 @@ const createApp = ({ origins, getWords, proxyHops = 0 }) => {
     next();
   });
   app.use(cors({ origin: origins, methods: ['GET'], exposedHeaders: ['Retry-After'] }));
-  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.get('/health', (_req, res) => {
+    if (process.env.RENDER_GIT_COMMIT) res.set('X-Verbo-Revision', process.env.RENDER_GIT_COMMIT);
+    res.json({ status: 'ok' });
+  });
   app.use(
     '/ask',
     rateLimit({

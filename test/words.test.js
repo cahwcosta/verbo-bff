@@ -124,3 +124,54 @@ test('Groq usa a própria chave, modelo e URL em uma requisição estruturada', 
   });
   assert.deepEqual(await generate(), words);
 });
+
+const batch = (number) => words.map((entry) => ({ ...entry, word: entry.word + number }));
+const answer = (entries) => ({
+  data: {
+    choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ words: entries }) } }],
+  },
+});
+
+test('alterna temas e níveis e libera palavras após 100 palavras', async () => {
+  const prompts = [];
+  const generate = createWordService(
+    { model: 'openai/gpt-oss-20b' },
+    {
+      post: async (_, body) => {
+        assert.equal(body.temperature, 1.1);
+        prompts.push(body.messages[1].content);
+        return answer(batch(prompts.length === 22 ? 1 : prompts.length));
+      },
+    },
+  );
+  for (let i = 1; i <= 21; i++) assert.deepEqual(await generate(), batch(i));
+  assert.deepEqual(await generate(), batch(1));
+  assert.match(prompts[1], /"lake1"/);
+  assert.doesNotMatch(prompts[21], /"lake1"/);
+  assert.equal(
+    new Set(prompts.slice(0, 20).map((p) => p.match(/sobre (.*?), de nível/)[1])).size,
+    20,
+  );
+  assert.equal(new Set(prompts.slice(0, 3).map((p) => p.match(/de nível (.*?)\./)[1])).size, 3);
+});
+
+test('resolve colisões entre buscas simultâneas e ignora diferenças de caixa', async () => {
+  const responses = [
+    words,
+    words.map((item) => ({ ...item, word: item.word.toUpperCase() })),
+    batch(1),
+  ];
+  const generate = createWordService({}, { post: async () => answer(responses.shift()) });
+  const collections = await Promise.all([generate(), generate()]);
+  assert.equal(new Set(collections.flat().map((item) => item.word.toLowerCase())).size, 10);
+  assert.equal(responses.length, 0);
+});
+
+test('limita tentativas e só registra fichas de coleções entregues', async () => {
+  const mixed = [batch(1)[0], ...words.slice(1)];
+  const responses = [words, mixed, mixed, batch(1)];
+  const generate = createWordService({}, { post: async () => answer(responses.shift()) });
+  await generate();
+  await assert.rejects(generate, { status: 502 });
+  assert.deepEqual(await generate(), batch(1));
+});

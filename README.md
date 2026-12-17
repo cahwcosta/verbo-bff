@@ -1,8 +1,16 @@
 # Verbo BFF
 
-API de palavras para o caderno de vocabulário Verbo. A rota GET /ask pede à OpenAI cinco palavras distintas em inglês, valida a presença da definição e do exemplo de uso e envia os dados no formato esperado pelo frontend. Implementação em Node.js, Express e Axios baseada no [tutorial da disciplina](https://github.com/jaisonschmidt/fiap-bff/tree/a12b7c18e2fb8071b1ff408b08738488cc6237a8).
+API de palavras para o caderno de vocabulário Verbo. A rota GET /ask pede ao provedor configurado cinco palavras distintas em inglês, valida a presença da definição e do exemplo de uso e envia os dados no formato esperado pelo frontend. Implementação em Node.js, Express e Axios baseada no [tutorial da disciplina](https://github.com/jaisonschmidt/fiap-bff/tree/a12b7c18e2fb8071b1ff408b08738488cc6237a8).
 
 Frontend no [repositório verbo](https://github.com/cahwcosta/verbo).
+
+## Variedade entre coleções
+
+Cada geração sorteia um tema entre 20 opções, sem reposição até encerrar o ciclo. O serviço alterna entre os níveis básico, intermediário e avançado e pede ao modelo exemplos com substantivos, verbos, adjetivos e advérbios. Com `openai/gpt-oss-20b`, a temperatura é 1,1. O modelo escolhe as palavras e os exemplos. A classificação gramatical e o nível são orientações do prompt.
+
+Cada processo guarda em memória as últimas 100 palavras entregues, compartilhadas entre os visitantes. A comparação ignora maiúsculas e minúsculas. Reiniciar ou republicar o serviço limpa o histórico. Instâncias diferentes têm históricos independentes.
+
+Se houver coincidência, o BFF aproveita as fichas inéditas e pode solicitar mais uma coleção dentro dos mesmos 25 segundos. Se ainda faltarem palavras, retorna 502. O frontend continua recebendo cinco fichas em cada resposta bem-sucedida de `GET /ask`.
 
 ## Rodar localmente
 
